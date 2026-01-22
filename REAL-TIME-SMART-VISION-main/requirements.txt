@@ -1,0 +1,31 @@
+flask==3.0.0
+flask-cors==4.0.0
+werkzeug==3.0.1
+ultralytics==8.1.0
+deepface==0.0.87
+deep-translator==1.11.4
+gtts==2.5.0
+firebase-admin==6.4.0
+opencv-python==4.9.0.80
+pillow==10.2.0
+numpy
+requests==2.31.0
+python-dotenv==1.0.0
+wikipedia==1.4.0
+transformers
+tf-keras
+easyocr
+accelerate
+timm
+googlesearch-python
+
+# Additional packages required by the code (detected from imports)
+# Note: dlib/torch can be platform-sensitive on Windows; install matching wheels if needed.
+# face_recognition
+# dlib
+torch
+torchvision
+
+# Optional: fast ANN fallback for Windows/CPU when FAISS is not available
+# Install only if you want the HNSW fallback: `pip install hnswlib`
+hnswlib

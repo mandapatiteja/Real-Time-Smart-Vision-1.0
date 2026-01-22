@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Results - Real-Time Vision Explainer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-brand">🔍 Vision Explainer</a>
+            <div class="nav-right">
+                <div class="nav-links">
+                    <a href="/" class="nav-link">Home</a>
+                    <a href="/history" class="nav-link">History</a>
+                </div>
+                <button id="themeToggle" class="theme-toggle" title="Toggle Light/Dark Theme">
+                    🌓
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="results-container">
+            <h1 class="results-title">📊 Analysis Results</h1>
+            
+            <!-- Image Comparison Section -->
+            <div class="image-comparison-section">
+                <h2 style="color: #667eea; margin-bottom: 1rem;">📸 Detection Visualization</h2>
+                
+                <div class="images-grid">
+                    <div class="image-card">
+                        <h3>Original Image</h3>
+                        <img id="originalImage" class="result-image" alt="Original">
+                    </div>
+                    
+                    <div class="image-card" id="annotatedImageCard" style="display: none;">
+                        <h3>Detected Persons & Places</h3>
+                        <img id="annotatedImage" class="result-image" alt="Annotated detections">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="results-grid">
+                <!-- Person Section -->
+                <div class="info-card" id="facesCard" style="display: none; grid-column: 1 / -1;">
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+                        <div style="width: 40px; height: 40px; background: var(--primary-color); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem;">👤</div>
+                        <h2 style="margin: 0;">Detected Persons</h2>
+                    </div>
+                    <div id="facesList" class="faces-list"></div>
+                </div>
+                
+                <!-- Place Section -->
+                <div class="info-card" id="placesCard" style="display: none; grid-column: 1 / -1;">
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+                        <div style="width: 40px; height: 40px; background: var(--success); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem;">🏛️</div>
+                        <h2 style="margin: 0;">Detected Places</h2>
+                    </div>
+                    <div id="placesList" class="places-list"></div>
+                </div>
+
+                <!-- Objects Section -->
+                <div class="info-card" id="objectsCard" style="display: none; grid-column: 1 / -1;">
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+                        <div style="width: 40px; height: 40px; background: var(--primary-color); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem;">📦</div>
+                        <h2 style="margin: 0;">Detected Objects</h2>
+                    </div>
+                    <div id="objectsList" class="objects-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px;"></div>
+                </div>
+
+                <!-- Shopping Links Section -->
+                <div class="info-card" id="shoppingCard" style="display: none; grid-column: 1 / -1; margin-top: 20px;">
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+                        <div style="width: 40px; height: 40px; background: #ff9900; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem;">🛒</div>
+                        <h2 style="margin: 0;">Shopping Recommendations</h2>
+                     </div>
+                     <div id="shoppingList" class="shopping-list"></div>
+                 </div>
+
+                <!-- Hidden element for translation text -->
+                <div id="description" style="display: none;"></div>
+            </div>
+
+            <!-- Smart AI Insights Section -->
+            <div class="info-card insight-card" id="aiInsightsCard" style="display: none; grid-column: 1 / -1; background: linear-gradient(145deg, var(--bg-secondary) 0%, rgba(102, 126, 234, 0.05) 100%); border: 1px solid rgba(102, 126, 234, 0.15); margin-top: 20px; padding: 30px; border-radius: 20px;">
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 25px;">
+                    <h2 style="margin: 0; font-size: 1.8rem; color: var(--text-primary);">✨ Smart AI Insights</h2>
+                </div>
+                
+                <div id="ai-insight-content" style="display: flex; flex-direction: column; gap: 30px;">
+                    <!-- Populated by JS -->
+                    <p style="color: var(--text-secondary); font-style: italic;">Generating intelligent insights based on the scene...</p>
+                </div>
+            </div>
+            
+            <!-- Translation Section -->
+            <div class="translation-section">
+                <h2>🌍 Multilingual Translations</h2>
+                <div class="language-selector">
+                    <label><input type="checkbox" value="te" checked> Telugu</label>
+                    <label><input type="checkbox" value="hi" checked> Hindi</label>
+                    <label><input type="checkbox" value="es" checked> Spanish</label>
+                    <label><input type="checkbox" value="fr"> French</label>
+                    <label><input type="checkbox" value="de"> German</label>
+                    <label><input type="checkbox" value="it"> Italian</label>
+                    <label><input type="checkbox" value="ja"> Japanese</label>
+                    <label><input type="checkbox" value="ko"> Korean</label>
+                    <label><input type="checkbox" value="zh-CN"> Chinese</label>
+                    <label><input type="checkbox" value="ar"> Arabic</label>
+                    <label><input type="checkbox" value="pt"> Portuguese</label>
+                    <label><input type="checkbox" value="ru"> Russian</label>
+                    <label><input type="checkbox" value="tr"> Turkish</label>
+                    <label><input type="checkbox" value="vi"> Vietnamese</label>
+                </div>
+                
+                <button id="translateBtn" class="btn btn-primary">🔄 Translate</button>
+                <div id="translationsContainer" class="translations-container"></div>
+            </div>
+            
+            <!-- Audio Section -->
+            <div class="audio-section">
+                <h2>🔊 Audio Narration</h2>
+                <div id="audioControls" class="audio-controls"></div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="action-section">
+                <button id="saveBtn" class="btn btn-primary">💾 Save Results</button>
+                <button id="newAnalysisBtn" class="btn btn-secondary">🔄 New Analysis</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2025 Real-Time Vision Explainer. Powered by YOLOv8 & DeepFace.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/results.js') }}"></script>
+</body>
+</html>

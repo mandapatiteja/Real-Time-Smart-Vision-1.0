@@ -1,0 +1,406 @@
+{% extends "base_layout.html" %}
+
+{% block title %}Upload Image - Vision Explainer{% endblock %}
+
+{% block content %}
+<div class="upload-container">
+    <div class="hero-section">
+        <h1 class="hero-title">Real-Time Vision Explainer</h1>
+        <p class="hero-subtitle">Upload an image to detect objects, recognize faces, and get multilingual narration</p>
+    </div>
+    
+    <div class="upload-section">
+        <div class="upload-box" id="uploadBox">
+            <input type="file" id="fileInput" accept="image/*" hidden>
+            <div class="upload-icon">📷</div>
+            <p class="upload-text">Click to upload or drag and drop</p>
+            <p class="upload-hint">Supported: JPG, PNG, GIF (Max 16MB)</p>
+        </div>
+        
+        <div class="camera-section">
+            <button id="cameraBtn" class="btn btn-secondary">
+                📸 Use Camera
+            </button>
+        </div>
+    </div>
+    
+    <div id="previewSection" class="preview-section" style="display: none;">
+        <img id="imagePreview" class="image-preview" alt="Preview">
+        <div class="action-buttons">
+            <button id="analyzeBtn" class="btn btn-primary">
+                🔍 Analyze Image
+            </button>
+            <button id="cancelBtn" class="btn btn-secondary">
+                ❌ Cancel
+            </button>
+        </div>
+    </div>
+    
+    <div id="loadingSection" class="loading-section" style="display: none;">
+        <div class="loader"></div>
+        <p>Analyzing image...</p>
+    </div>
+
+    <!-- System Status & Training Section -->
+    <div class="status-section" style="margin-top: 3rem; padding: 2rem; background: var(--surface); border-radius: 1rem; border: 1px solid var(--border-color);">
+        <h2 style="color: var(--primary-color); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 10px;">
+            🚀 System Training & Status
+        </h2>
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.9rem;">
+            Update training data to improve recognition accuracy. If not updated, the system continues using the last successfully indexed data.
+        </p>
+        <div class="status-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+            <div class="status-card" style="padding: 1.5rem; background: rgba(102, 126, 234, 0.05); border-radius: 0.75rem; border: 1px solid var(--border-color);">
+                <h3>👤 Face Database</h3>
+                <p id="faceStatus">Loading status...</p>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button onclick="rebuildIndex('faces')" class="btn btn-secondary btn-sm" style="margin-top: 1rem; background: var(--primary-color); color: white; border: none;">
+                        🔄 Update & Train Celebrity Index
+                    </button>
+                    <button onclick="openDbManager('face')" class="btn btn-secondary btn-sm" style="margin-top: 1rem;">
+                        📁 Manage Face Library
+                    </button>
+                </div>
+            </div>
+            <div class="status-card" style="padding: 1.5rem; background: rgba(102, 126, 234, 0.05); border-radius: 0.75rem; border: 1px solid var(--border-color);">
+                <h3>🏛️ Places Database</h3>
+                <p id="placeStatus">Loading status...</p>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button onclick="rebuildIndex('places')" class="btn btn-secondary btn-sm" style="margin-top: 1rem; background: var(--primary-color); color: white; border: none;">
+                        🔄 Update & Train Places Index
+                    </button>
+                    <button onclick="openDbManager('place')" class="btn btn-secondary btn-sm" style="margin-top: 1rem;">
+                        📁 Manage Place Library
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div id="indexingProgress" style="margin-top: 1.5rem; display: none;">
+            <div style="height: 10px; background: rgba(0,0,0,0.1); border-radius: 5px; overflow: hidden;">
+                <div id="progressBar" style="height: 100%; background: var(--primary-color); width: 0%; transition: width 0.3s;"></div>
+            </div>
+            <p id="progressMessage" style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.5rem;"></p>
+        </div>
+    </div>
+
+    <!-- DB Manager Modal -->
+    <div id="dbManagerModal" class="camera-modal" style="display: none; z-index: 1100;">
+        <div class="camera-content" style="max-width: 800px; width: 90%; max-height: 80vh; overflow-y: auto; padding: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2 id="dbManagerTitle" style="margin: 0;">Database Management</h2>
+                <button onclick="closeDbManager()" class="btn btn-secondary btn-sm">Close</button>
+            </div>
+            
+            <div id="dbLoading" style="text-align: center; padding: 2rem; display: none;">
+                <div class="loader" style="margin: 0 auto;"></div>
+                <p style="margin-top: 1rem;">Loading database entities...</p>
+            </div>
+
+            <div id="dbContent" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem;">
+                <!-- Entities will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Camera Modal -->
+    <div id="cameraModal" class="camera-modal" style="display: none;">
+        <div class="camera-content">
+            <video id="cameraVideo" autoplay playsinline></video>
+            <canvas id="cameraCanvas" style="display: none;"></canvas>
+            <div class="camera-controls">
+                <button id="captureBtn" class="btn btn-primary">📸 Capture</button>
+                <button id="closeCameraBtn" class="btn btn-secondary">❌ Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const uploadBox = document.getElementById('uploadBox');
+const fileInput = document.getElementById('fileInput');
+const previewSection = document.getElementById('previewSection');
+const imagePreview = document.getElementById('imagePreview');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const cancelBtn = document.getElementById('cancelBtn');
+const cameraBtn = document.getElementById('cameraBtn');
+const loadingSection = document.getElementById('loadingSection');
+
+// Camera elements
+const cameraModal = document.getElementById('cameraModal');
+const cameraVideo = document.getElementById('cameraVideo');
+const cameraCanvas = document.getElementById('cameraCanvas');
+const captureBtn = document.getElementById('captureBtn');
+const closeCameraBtn = document.getElementById('closeCameraBtn');
+let stream = null;
+
+let selectedFile = null;
+
+uploadBox.addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        selectedFile = file;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            imagePreview.src = e.target.result;
+            previewSection.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+cancelBtn.addEventListener('click', () => {
+    selectedFile = null;
+    fileInput.value = '';
+    previewSection.style.display = 'none';
+});
+
+// Camera functionality
+cameraBtn.addEventListener('click', async () => {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        cameraVideo.srcObject = stream;
+        cameraModal.style.display = 'flex';
+    } catch (err) {
+        console.error("Error accessing camera: ", err);
+        alert("Could not access camera. Please ensure you have granted permission.");
+    }
+});
+
+closeCameraBtn.addEventListener('click', () => {
+    stopCamera();
+    cameraModal.style.display = 'none';
+});
+
+function stopCamera() {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+}
+
+captureBtn.addEventListener('click', () => {
+    const context = cameraCanvas.getContext('2d');
+    cameraCanvas.width = cameraVideo.videoWidth;
+    cameraCanvas.height = cameraVideo.videoHeight;
+    
+    // Draw video frame to canvas
+    // Mirror effect to match preview
+    context.translate(cameraCanvas.width, 0);
+    context.scale(-1, 1);
+    
+    context.drawImage(cameraVideo, 0, 0, cameraCanvas.width, cameraCanvas.height);
+    
+    // Convert to file
+    cameraCanvas.toBlob(blob => {
+        const file = new File([blob], "camera_capture.jpg", { type: "image/jpeg" });
+        selectedFile = file;
+        
+        // Show preview
+        imagePreview.src = URL.createObjectURL(file);
+        previewSection.style.display = 'block';
+        
+        // Close camera
+        stopCamera();
+        cameraModal.style.display = 'none';
+    }, 'image/jpeg');
+});
+
+analyzeBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+    
+    loadingSection.style.display = 'block';
+    previewSection.style.display = 'none';
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        
+        const uploadResponse = await fetch('/api/upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const uploadData = await uploadResponse.json();
+
+        if (!uploadData.success) {
+            alert(uploadData.error || 'Image upload failed. Please try again.');
+            loadingSection.style.display = 'none';
+            previewSection.style.display = 'block';
+            return;
+        }
+        
+        const analyzeResponse = await fetch('/api/analyze', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                filepath: uploadData.filepath,
+                faiss_reindex: false,
+                places_reindex: false
+            })
+        });
+        
+        const results = await analyzeResponse.json();
+        
+        localStorage.setItem('analysisResults', JSON.stringify(results));
+        localStorage.setItem('imagePath', uploadData.filepath);
+        window.location.href = '/results';
+    } catch (error) {
+        console.error('Error:', error);
+        alert('An error occurred during analysis: ' + (error.message || error));
+        loadingSection.style.display = 'none';
+        previewSection.style.display = 'block';
+    }
+});
+
+// System Status & Indexing logic
+async function updateStatus() {
+    try {
+        const response = await fetch('/api/indexing_status');
+        const status = await response.json();
+        
+        const faceText = document.getElementById('faceStatus');
+        const placeText = document.getElementById('placeStatus');
+        
+        if (status.faces) {
+            faceText.innerHTML = `Status: <strong>${status.faces.status}</strong><br>Progress: ${status.faces.progress.toFixed(0)}%<br><small>${status.faces.message}</small>`;
+            if (status.faces.status === 'in_progress') showProgress(status.faces);
+        }
+        
+        if (status.places) {
+            placeText.innerHTML = `Status: <strong>${status.places.status}</strong><br>Progress: ${status.places.progress.toFixed(0)}%<br><small>${status.places.message}</small>`;
+            if (status.places.status === 'in_progress') showProgress(status.places);
+        }
+    } catch (e) {
+        console.error("Status update error", e);
+    }
+}
+
+function showProgress(data) {
+    const container = document.getElementById('indexingProgress');
+    const bar = document.getElementById('progressBar');
+    const msg = document.getElementById('progressMessage');
+    
+    container.style.display = 'block';
+    bar.style.width = `${data.progress}%`;
+    msg.textContent = data.message;
+    
+    if (data.status === 'completed' || data.status === 'failed') {
+        setTimeout(() => { container.style.display = 'none'; }, 3000);
+    }
+}
+
+async function rebuildIndex(type) {
+    if (!confirm(`Are you sure you want to rebuild the ${type} index? This might take a while if you have many images.`)) return;
+    
+    try {
+        const payload = { filepath: null }; // No image needed for direct reindex
+        if (type === 'faces') payload.faiss_reindex = true;
+        else payload.places_reindex = true;
+        
+        // We use the analyze endpoint but with a flag that just triggers reindexing
+        // To make it cleaner, we could have a dedicated reindex route, but this works
+        // if we handle null filepath in the backend.
+        await fetch('/api/analyze', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+        
+        alert(`Started rebuilding ${type} index. Check the status below.`);
+        updateStatus();
+    } catch (e) {
+        alert("Error starting reindex: " + e.message);
+    }
+}
+
+// Initial status check and poll
+updateStatus();
+    setInterval(updateStatus, 3000);
+
+    // Database Management logic
+    async function openDbManager(type) {
+        const modal = document.getElementById('dbManagerModal');
+        const title = document.getElementById('dbManagerTitle');
+        const content = document.getElementById('dbContent');
+        const loading = document.getElementById('dbLoading');
+        
+        title.textContent = `Manage ${type.charAt(0).toUpperCase() + type.slice(1)}s`;
+        modal.style.display = 'flex';
+        content.innerHTML = '';
+        loading.style.display = 'block';
+        
+        try {
+            const response = await fetch('/api/db/list');
+            const data = await response.json();
+            loading.style.display = 'none';
+            
+            if (data.success) {
+                let entities = [];
+                if (type === 'face') {
+                    entities = data.faces;
+                } else {
+                    // Combine places and general entities
+                    entities = [...data.places, ...data.entities];
+                }
+                
+                if (entities.length === 0) {
+                    content.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--text-secondary);">No ${type}s found in database.</p>`;
+                    return;
+                }
+                
+                entities.forEach(entity => {
+                    const card = document.createElement('div');
+                    card.className = 'status-card';
+                    card.style.padding = '1rem';
+                    card.innerHTML = `
+                        <h4 style="margin: 0 0 0.5rem 0;">${entity.name}</h4>
+                        <p style="font-size: 0.8rem; margin: 0; color: var(--text-secondary);">${entity.count} images</p>
+                        <button onclick="deleteEntity('${entity.id}', '${entity.type}')" 
+                                class="btn btn-secondary btn-sm" 
+                                style="margin-top: 1rem; width: 100%; background: #ff4d4d; color: white; border: none;">
+                            Delete
+                        </button>
+                    `;
+                    content.appendChild(card);
+                });
+            } else {
+                alert('Failed to load database: ' + data.error);
+            }
+        } catch (e) {
+            loading.style.display = 'none';
+            alert('Error loading database: ' + e.message);
+        }
+    }
+
+    function closeDbManager() {
+        document.getElementById('dbManagerModal').style.display = 'none';
+    }
+
+    async function deleteEntity(id, type) {
+        if (!confirm(`Are you sure you want to delete "${id}"? This will remove all associated images and rebuild the index.`)) return;
+        
+        try {
+            const response = await fetch('/api/db/delete', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id, type })
+            });
+            
+            const data = await response.json();
+            if (data.success) {
+                alert(data.message);
+                openDbManager(type); // Refresh list
+                updateStatus(); // Update status message
+            } else {
+                alert('Failed to delete: ' + data.error);
+            }
+        } catch (e) {
+            alert('Error deleting entity: ' + e.message);
+        }
+    }
+</script>
+{% endblock %}

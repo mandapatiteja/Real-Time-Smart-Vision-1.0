@@ -1,0 +1,58 @@
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Python tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Application data
+uploads/
+static/audio/
+weights/
+models/
+app/models/face_db/
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.mp4
+*.mp3
+*.wav
+*.pt
+*.pth
+*.h5
+*.onnx
+*.bin
+*.json
+!requirements.txt
+!package.json
+!composer.json
+!counts_cache.json
+
+# Firebase credentials and secrets
+firebase/serviceAccountKey.json
+firebase/serviceAccountKey*.json
+
+# Logs
+*.log
+
+# Trae / IDE metadata
+.trae/
+
